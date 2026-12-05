@@ -16,10 +16,14 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - uses: subosito/flutter-action@v2
         with:
+          # Pinned so a new Flutter release can't silently break the build.
+          # Bump it on purpose (and re-run `flutter create --platforms android .`
+          # if the Android templates changed).
+          flutter-version: 3.50.2
           channel: stable
           cache: true
 
