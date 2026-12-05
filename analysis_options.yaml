@@ -1,0 +1,13 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+  errors:
+    # Flutter 3.47+ marks `package:flutter/material.dart` deprecated in favour
+    # of the separate `material_ui` package. It still works; we keep the
+    # classic import so the project builds on older and newer Flutter alike.
+    deprecated_member_use: ignore
