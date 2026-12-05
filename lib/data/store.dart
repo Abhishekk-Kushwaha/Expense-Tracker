@@ -264,6 +264,25 @@ class MoneyStore extends ChangeNotifier {
         rollback: () => txns.removeWhere((x) => x.id == t.id));
   }
 
+  Txn? txnById(String id) {
+    for (final t in txns) {
+      if (t.id == id) return t;
+    }
+    return null;
+  }
+
+  /// Saves changes to an existing transaction (matched by id).
+  Future<void> updateTxn(Txn updated) {
+    final old = txnById(updated.id);
+    if (old == null) return Future.value();
+    final cleaned = updated.copyWith(note: updated.note.trim());
+    void put(Txn t) {
+      final i = txns.indexWhere((x) => x.id == t.id);
+      if (i >= 0) txns[i] = t;
+    }
+    return _save(() => put(cleaned), () => _db.putTxn(cleaned), rollback: () => put(old));
+  }
+
   Txn? _lastDeleted;
   Future<void> deleteTxn(Txn t) {
     _lastDeleted = t;

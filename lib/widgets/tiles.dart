@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../theme/tokens.dart';
+import '../screens/txn_detail_sheet.dart';
 import 'primitives.dart';
 
 /// One transaction row. Swipe left to delete (with undo).
@@ -43,7 +44,8 @@ class TxnTile extends StatelessWidget {
         final messenger = ScaffoldMessenger.of(context);
         void failed(Object _) => messenger
           ..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text("Couldn't update. Please try again.")));
+          ..showSnackBar(const SnackBar(
+              content: Text("Couldn't update. Please try again.")));
         s.deleteTxn(t).catchError(failed);
         messenger
           ..hideCurrentSnackBar()
@@ -56,43 +58,49 @@ class TxnTile extends StatelessWidget {
             ),
           ));
       },
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(
-          children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                color: Theme.of(context).brightness == Brightness.dark
-                    ? c.surfaceMuted
-                    : cat.color,
-                borderRadius: BorderRadius.circular(16),
+      child: Pressable(
+        scale: 0.98,
+        onTap: () => showTxnDetails(context, t),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? c.surfaceMuted
+                      : cat.color,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                alignment: Alignment.center,
+                child: Text(cat.emoji, style: const TextStyle(fontSize: 21)),
               ),
-              alignment: Alignment.center,
-              child: Text(cat.emoji, style: const TextStyle(fontSize: 21)),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(t.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: T.body(c.ink, size: 16, weight: FontWeight.w600)),
-                  const SizedBox(height: 2),
-                  Text(subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: T.label(c.muted, size: 13)),
-                ],
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style:
+                            T.body(c.ink, size: 16, weight: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Text(subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: T.label(c.muted, size: 13)),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            AmountText(sign == 0 ? t.amount : sign * t.amount,
-                sign: sign > 0, style: T.number(color, size: 17, weight: FontWeight.w600)),
-          ],
+              const SizedBox(width: 10),
+              AmountText(sign == 0 ? t.amount : sign * t.amount,
+                  sign: sign > 0,
+                  style: T.number(color, size: 17, weight: FontWeight.w600)),
+            ],
+          ),
         ),
       ),
     );
@@ -120,7 +128,10 @@ class AccountChipTile extends StatelessWidget {
         children: [
           AccountDot(a.color),
           const Spacer(),
-          Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: T.body(c.muted, size: 15)),
+          Text(a.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: T.body(c.muted, size: 15)),
           const SizedBox(height: 4),
           AmountText(store.balanceOf(a), style: T.number(c.ink, size: 20)),
         ],
@@ -140,7 +151,8 @@ class AccountDot extends StatelessWidget {
     return Container(
       width: size,
       height: size,
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.18), shape: BoxShape.circle),
+      decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.18), shape: BoxShape.circle),
       alignment: Alignment.center,
       child: Container(
         width: size * 0.4,
@@ -174,7 +186,8 @@ class AccountRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(a.name, style: T.body(c.ink, size: 16, weight: FontWeight.w600)),
+                Text(a.name,
+                    style: T.body(c.ink, size: 16, weight: FontWeight.w600)),
                 Text(a.kind.group, style: T.label(c.muted, size: 13)),
               ],
             ),

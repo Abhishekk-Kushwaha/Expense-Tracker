@@ -8,12 +8,15 @@ import '../theme/tokens.dart';
 import '../utils/format.dart';
 import '../widgets/primitives.dart';
 
-Future<void> showAddTransaction(BuildContext context) {
-  return showSmoothSheet(context, builder: (_) => const _AddTxnForm());
+/// Opens the add sheet. Pass [editing] to edit an existing transaction
+/// (same screen, pre-filled, saves over it).
+Future<void> showAddTransaction(BuildContext context, {Txn? editing}) {
+  return showSmoothSheet(context, builder: (_) => _AddTxnForm(editing: editing));
 }
 
 class _AddTxnForm extends StatefulWidget {
-  const _AddTxnForm();
+  const _AddTxnForm({this.editing});
+  final Txn? editing;
 
   @override
   State<_AddTxnForm> createState() => _AddTxnFormState();
@@ -29,6 +32,29 @@ class _AddTxnFormState extends State<_AddTxnForm> {
   final _note = TextEditingController();
   int _shake = 0;
   bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.editing;
+    if (e != null) {
+      _type = e.type;
+      _amount = _typedFromPaise(e.amount);
+      _categoryId = e.type == TxnType.transfer ? 'food' : e.categoryId;
+      _accountId = e.accountId;
+      _toAccountId = e.toAccountId;
+      _date = e.date;
+      _note.text = e.note;
+    }
+  }
+
+  /// 24950 → "249.5", 1000 → "10" (what the keypad would have typed).
+  static String _typedFromPaise(int p) {
+    final whole = p ~/ 100, frac = p % 100;
+    if (frac == 0) return '$whole';
+    final f = frac.toString().padLeft(2, '0');
+    return '$whole.${f.endsWith('0') ? f[0] : f}';
+  }
 
   @override
   void didChangeDependencies() {
@@ -83,15 +109,30 @@ class _AddTxnFormState extends State<_AddTxnForm> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     try {
-      await store.addTxn(
-        type: _type,
-        amount: _paise,
-        accountId: _accountId!,
-        toAccountId: _type == TxnType.transfer ? _toAccountId : null,
-        categoryId: _type == TxnType.transfer ? 'transfer' : _categoryId,
-        date: _date,
-        note: _note.text,
-      );
+      final categoryId = _type == TxnType.transfer ? 'transfer' : _categoryId;
+      final toId = _type == TxnType.transfer ? _toAccountId : null;
+      final e = widget.editing;
+      if (e != null) {
+        await store.updateTxn(e.copyWith(
+          type: _type,
+          amount: _paise,
+          accountId: _accountId,
+          toAccountId: () => toId,
+          categoryId: categoryId,
+          date: _date,
+          note: _note.text,
+        ));
+      } else {
+        await store.addTxn(
+          type: _type,
+          amount: _paise,
+          accountId: _accountId!,
+          toAccountId: toId,
+          categoryId: categoryId,
+          date: _date,
+          note: _note.text,
+        );
+      }
       HapticFeedback.mediumImpact();
       navigator.pop();
     } catch (e) {
@@ -290,7 +331,9 @@ class _AddTxnFormState extends State<_AddTxnForm> {
                 ? 'Add an account first'
                 : _saving
                     ? 'Saving…'
-                    : switch (_type) {
+                    : widget.editing != null
+                        ? 'Save changes'
+                        : switch (_type) {
                     TxnType.expense => 'Add expense',
                     TxnType.income => 'Add income',
                     TxnType.transfer => 'Move money',

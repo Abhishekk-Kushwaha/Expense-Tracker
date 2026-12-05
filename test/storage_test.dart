@@ -104,6 +104,35 @@ void main() {
     await store.close();
   });
 
+  test('editing a transaction survives a restart', () async {
+    var store = await openApp();
+    final bank = store.accounts[0], cash = store.accounts[1];
+    await store.addTxn(type: TxnType.expense, amount: 1000, accountId: bank.id,
+        categoryId: 'food', date: DateTime(2026, 12, 5, 14, 35));
+    final t = store.txns.single;
+    await store.updateTxn(t.copyWith(
+      amount: 24950,
+      accountId: cash.id,
+      categoryId: 'shopping',
+      date: DateTime(2026, 12, 4, 9, 10),
+      note: '  Online order ',
+    ));
+    expect(store.txns.single.note, 'Online order'); // trimmed
+    await store.close();
+
+    store = await openApp(); // ← restart
+    final e = store.txns.single;
+    expect(e.id, t.id); // same row, not a copy
+    expect(e.amount, 24950);
+    expect(e.accountId, cash.id);
+    expect(e.categoryId, 'shopping');
+    expect(e.date, DateTime(2026, 12, 4, 9, 10));
+    expect(e.note, 'Online order');
+    expect(store.balanceOf(store.accounts[0]), 0);
+    expect(store.balanceOf(store.accounts[1]), -24950);
+    await store.close();
+  });
+
   test('delete all data stays deleted after a restart', () async {
     var store = await openApp();
     await store.addTxn(type: TxnType.expense, amount: 500, accountId: store.accounts.first.id,

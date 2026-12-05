@@ -115,6 +115,26 @@ class Txn {
   final DateTime date;
   final String note;
 
+  Txn copyWith({
+    TxnType? type,
+    Paise? amount,
+    String? accountId,
+    String? Function()? toAccountId, // a function, so it can be set to null
+    String? categoryId,
+    DateTime? date,
+    String? note,
+  }) =>
+      Txn(
+        id: id,
+        type: type ?? this.type,
+        amount: amount ?? this.amount,
+        accountId: accountId ?? this.accountId,
+        toAccountId: toAccountId != null ? toAccountId() : this.toAccountId,
+        categoryId: categoryId ?? this.categoryId,
+        date: date ?? this.date,
+        note: note ?? this.note,
+      );
+
   Category get category => Category.byId(categoryId);
   String get title => note.isNotEmpty ? note : category.name;
 

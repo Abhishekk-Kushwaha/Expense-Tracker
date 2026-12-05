@@ -90,9 +90,13 @@ class SurfaceCard extends StatelessWidget {
 
 /// The soft aurora gradient card with a fine dot texture (the hero look).
 class HeroGradientCard extends StatelessWidget {
-  const HeroGradientCard({super.key, required this.child, this.padding, this.tint = 0});
+  const HeroGradientCard({super.key, required this.child, this.padding, this.tint = 0, this.colors});
   final Widget child;
   final EdgeInsetsGeometry? padding;
+
+  /// Custom 4-stop gradient (overrides [tint]); the last color also glows
+  /// in the bottom-right corner.
+  final List<Color>? colors;
 
   /// 0 = lavender/pink/peach (overview), 1 = peach/cream (accounts),
   /// 2 = blue/lavender (profile).
@@ -101,7 +105,7 @@ class HeroGradientCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final colors = switch (tint) {
+    final colors = this.colors ?? switch (tint) {
       1 => [c.heroD.withValues(alpha: 0.55), c.heroB, c.heroC.withValues(alpha: 0.8), c.heroD],
       2 => [c.heroA, c.heroB, c.heroC, c.heroD.withValues(alpha: 0.7)],
       _ => [c.heroA, c.heroB, c.heroC.withValues(alpha: 0.9), c.heroD],
@@ -123,7 +127,7 @@ class HeroGradientCard extends StatelessWidget {
             gradient: RadialGradient(
               center: const Alignment(1.1, 1.1),
               radius: 0.9,
-              colors: [c.heroD, c.heroD.withValues(alpha: 0)],
+              colors: [colors.last, colors.last.withValues(alpha: 0)],
             ),
           ),
           child: CustomPaint(
