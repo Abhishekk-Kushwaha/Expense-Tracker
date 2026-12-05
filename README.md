@@ -11,6 +11,10 @@ flutter pub get
 flutter run            # Android / iOS device or emulator
 ```
 
+**Get the APK without building it yourself:** every push to `main` builds it
+on GitHub (`.github/workflows/build-apk.yml`). Open the repo's **Actions** tab, then
+the latest **Build APK** run, then **Artifacts → penny-apk**.
+
 Checked with Flutter **3.27** and **3.50** (`flutter analyze` clean, tests pass).
 To rename the app, change `kAppName` in `lib/theme/tokens.dart`.
 
