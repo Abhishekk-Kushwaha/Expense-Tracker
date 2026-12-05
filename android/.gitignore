@@ -12,3 +12,7 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Exception: the shared sideload key (debug-grade, NOT for the Play Store).
+# Real release keys stay out of git; see README "Signing".
+!/app/sideload.keystore

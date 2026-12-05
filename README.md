@@ -11,9 +11,11 @@ flutter pub get
 flutter run            # Android / iOS device or emulator
 ```
 
-**Get the APK without building it yourself:** every push to `main` builds it
-on GitHub (`.github/workflows/build-apk.yml`). Open the repo's **Actions** tab, then
-the latest **Build APK** run, then **Artifacts → penny-apk**.
+**Install on your phone (no computer needed):** open
+https://github.com/Abhishekk-Kushwaha/Expense-Tracker/releases/latest/download/penny.apk
+on your Android phone, then tap the download to install. Every push to `main` builds and
+publishes a new release (`.github/workflows/build-apk.yml`). Installing a newer
+one updates the app and keeps your data.
 
 Checked with Flutter **3.27** and **3.50** (`flutter analyze` clean, tests pass).
 To rename the app, change `kAppName` in `lib/theme/tokens.dart`.
@@ -86,6 +88,18 @@ Everything is stored in an on-device **SQLite** database (`penny.db`, via `sqfli
 8. **Bundled variable fonts** (`assets/fonts`, OFL licensed). No font flash,
    works offline.
 9. **Real dark mode**, not inverted colors: its own palette in `AppColors.dark`.
+
+## Signing
+
+- Every APK is signed with **one stable key**, so new builds install as updates.
+- By default that's the shared **sideload key** `android/app/sideload.keystore`
+  (password `android`, alias `penny`). It's public in this repo: fine for
+  installing on your own phone, **not** for the Play Store.
+- **Before the Play Store:** create a private key (`keytool -genkeypair ...`) and
+  add the repo secrets `PENNY_KEYSTORE_BASE64` (`base64 -w0 key.jks`),
+  `PENNY_KEYSTORE_PASSWORD`, `PENNY_KEY_ALIAS` and `PENNY_KEY_PASSWORD`. CI then
+  signs with it automatically. Phones with a sideload-signed build installed
+  need to uninstall once (export a CSV first) before installing the newly signed one.
 
 ## Next steps
 

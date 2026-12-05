@@ -29,11 +29,30 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        // One stable key, so every new APK installs as an update over the old one.
+        // If PENNY_KEYSTORE_PATH is set (CI with secrets, or your machine), that
+        // private key is used. Otherwise the shared sideload key in this folder
+        // (fine for your own phone, NOT for the Play Store).
+        create("release") {
+            val ksPath = System.getenv("PENNY_KEYSTORE_PATH")
+            if (!ksPath.isNullOrBlank()) {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("PENNY_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("PENNY_KEY_ALIAS")
+                keyPassword = System.getenv("PENNY_KEY_PASSWORD")
+            } else {
+                storeFile = file("sideload.keystore")
+                storePassword = "android"
+                keyAlias = "penny"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }

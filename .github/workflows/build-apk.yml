@@ -1,5 +1,8 @@
-# Builds the Android APK on every push to main (and on demand).
-# Download it: GitHub repo → Actions → latest "Build APK" run → Artifacts → penny-apk
+# Builds the Android APK on every push to main (and on demand) and publishes
+# it as a GitHub Release.
+#
+# One-tap install link (always the newest build):
+#   https://github.com/Abhishekk-Kushwaha/Expense-Tracker/releases/latest/download/penny.apk
 name: Build APK
 
 on:
@@ -7,9 +10,20 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write # needed to create releases
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # Optional: add these repo secrets to sign with your own private key
+      # (required before publishing to the Play Store). Without them the shared
+      # sideload key in android/app/ is used.
+      PENNY_KEYSTORE_BASE64: ${{ secrets.PENNY_KEYSTORE_BASE64 }}
+      PENNY_KEYSTORE_PASSWORD: ${{ secrets.PENNY_KEYSTORE_PASSWORD }}
+      PENNY_KEY_ALIAS: ${{ secrets.PENNY_KEY_ALIAS }}
+      PENNY_KEY_PASSWORD: ${{ secrets.PENNY_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -27,12 +41,37 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Use private signing key (if configured)
+        if: env.PENNY_KEYSTORE_BASE64 != ''
+        run: |
+          echo "$PENNY_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "PENNY_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build apk --release
+
+      # build-number = run number, so every APK is a newer version than the last.
+      - run: flutter build apk --release --build-number=${{ github.run_number }}
+
+      - name: Name the APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk penny.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: penny-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: penny.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Penny build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: penny.apk
+          body: |
+            **Install on Android:** tap `penny.apk` below, open it, and allow "Install unknown apps" if asked.
+            Installing a newer build updates the app and keeps your data.
+
+            Commit: ${{ github.sha }}
